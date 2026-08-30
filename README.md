@@ -74,10 +74,14 @@ modules: [
             selectPageNotif: ["SELECT_PAGE"],
             incrementPageNotif: ["PAGE_UP"],
             decrementPageNotif: ["PAGE_DOWN"],
-	    persistentPages: true,
-	    autoChange: {
-	    	interval: 100
-	    }
+            persistentPages: true,
+            autoChange: {
+                interval: 100,
+                pageIntervals: {
+                    main: 30,
+                    weather: 60
+                }
+            }
         }
     },
     {
@@ -104,7 +108,8 @@ The configuration for `MMM-Page-Selector` will:
 * `persistentPages`: If set to true, the current page you are on will persist even through restarts.
 
 * `autoChange`: Used for automatically changing the page.
-  * `interval`: Changes the page automatically every certain amount of time. In this case, the next page will be displayed every 100 seconds.
+  * `interval`: Defines the default number of seconds before the next page is displayed. In this case, pages will normally be displayed for 100 seconds.
+  * `pageIntervals`: Optionally defines a different interval for individual pages. In this case, `main` will be displayed for 30 seconds and `weather` for 60 seconds. Pages not listed use the default `interval`.
 
 The configuration for `MMM-Weather-Now` will:
 * `pages`: Each key defines a page and each value defines the position on that page. This means that `MMM-Weather-Now` will be rendered at the top right when on the "main" page and on the bottom left when on the "weather" page.
@@ -206,11 +211,23 @@ Option|Description
 
 `autoChange`:
 
-Currently, autoChange has only one option, `interval`.
+`autoChange` supports a default interval and optional per-page intervals.
 
-`interval` takes a number as it's value and defines the number of seconds before the next page is diplayed.
+`interval` takes a number as its value and defines the default number of seconds before the next page is displayed.
 
-Configurations for modules used with Page Selector are done in the normal fashion in their own object.
+`pageIntervals` is an optional object whose keys are page names and whose values are the number of seconds that page should be displayed. Page names are case-insensitive. Any page not listed in `pageIntervals` uses the default `interval`.
+
+For example:
+
+```js
+autoChange: {
+	interval: 15,
+	pageIntervals: {
+		main: 6,
+		standings: 20
+	}
+}
+```
 
 ## Integration With Other Modules
 In order for an external module to interact with Page Selector, the other module must send a notification in the form of a string to `"PAGE_SELECT"` with a payload of the **page name** or of the **page index**.<br/><br/>

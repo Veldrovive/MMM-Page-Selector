@@ -27,11 +27,23 @@ Module.register("MMM-Page-Selector", {
 		this.showTimouts = []
 		this.lastSwitchTime = 0
 
+		this.autoChangeInterval = null;
+		this.autoChangePageIntervals = {};
+
 		if(this.config.hasOwnProperty("autoChange")){
-			autoChange = this.config.autoChange;
-			const methods = Object.keys(autoChange)
-			if(methods.includes("interval")){
-				this.startChangeInterval(autoChange.interval);
+			const autoChange = this.config.autoChange;
+
+			if(autoChange.hasOwnProperty("interval")){
+				this.autoChangeInterval = Number(autoChange.interval);
+			}
+
+			if(
+				autoChange.hasOwnProperty("pageIntervals") &&
+				typeof autoChange.pageIntervals === "object"
+			){
+				Object.entries(autoChange.pageIntervals).forEach(([page, interval]) => {
+					this.autoChangePageIntervals[page.toLowerCase()] = Number(interval);
+				});
 			}
 		}
 	},
@@ -44,12 +56,40 @@ Module.register("MMM-Page-Selector", {
 		}
 	},
 
-	startChangeInterval: function(interval){
+	scheduleNextPageChange: function(){
 		const self = this;
-		console.log("Starting page change interval at",interval,"seconds")
-		self.changeInterval = setInterval(() => {
-			self.changePage(1, true)
-		}, interval*1000)
+
+		if(
+			!Number.isFinite(self.autoChangeInterval) ||
+			self.autoChangeInterval <= 0
+		){
+			return;
+		}
+
+		clearTimeout(self.changeInterval);
+
+		const pageName = self.page.toLowerCase();
+
+		let interval =
+			self.autoChangePageIntervals.hasOwnProperty(pageName)
+				? self.autoChangePageIntervals[pageName]
+				: self.autoChangeInterval;
+
+		if(!Number.isFinite(interval) || interval <= 0){
+			interval = self.autoChangeInterval;
+		}
+
+		self.debug(
+			"Scheduling next page change from",
+			pageName,
+			"in",
+			interval,
+			"seconds"
+		);
+
+		self.changeInterval = setTimeout(() => {
+			self.changePage(1, true);
+		}, interval * 1000);
 	},
 
 	getStyles: function () {
@@ -214,6 +254,7 @@ Module.register("MMM-Page-Selector", {
 				self.positionExclusions();
 			}, 500)
 			self.showTimouts.push(timeout)
+			self.scheduleNextPageChange();
 		}else{
 			Log.error("Tried to navigate to a non-existent page: ",pageName,", navigating to default");
 			if(pageName === self.config.defaultPage.toLowerCase()){
